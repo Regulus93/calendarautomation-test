@@ -101,7 +101,9 @@ async function getWorker() {
 }
 async function recognizeText(ocr, canvas, psm) {
   await ocr.setParameters({ tessedit_pageseg_mode: String(psm) });
-  const result = await ocr.recognize(canvas);
+  // Tesseract.js 6 alapértelmezésben csak sima szöveget ad vissza.
+  // A dátumok koordinátáihoz explicit kérjük a blocks kimenetet.
+  const result = await ocr.recognize(canvas, {}, { text: true, blocks: true });
   return result.data;
 }
 function canvasFromImage(image) {
@@ -119,9 +121,22 @@ function loadImage(file) {
     image.src = url;
   });
 }
+function extractWords(data) {
+  // Tesseract.js 5: data.words; Tesseract.js 6: blocks -> paragraphs -> lines -> words.
+  if (Array.isArray(data.words) && data.words.length) return data.words;
+  const words = [];
+  for (const block of (data.blocks || [])) {
+    for (const paragraph of (block.paragraphs || [])) {
+      for (const line of (paragraph.lines || [])) {
+        for (const word of (line.words || [])) words.push(word);
+      }
+    }
+  }
+  return words;
+}
 function getDateWords(data) {
   const items = [];
-  for (const word of (data.words || [])) {
+  for (const word of extractWords(data)) {
     const token = String(word.text || '').trim().replace(/[|.,;:]/g,'');
     if (!/^\d{1,2}$/.test(token)) continue;
     const day = Number(token), conf = Number(word.confidence || 0);
@@ -188,10 +203,8 @@ async function runRecognition() {
     const image=await loadImage(selectedFile);
     const canvas=canvasFromImage(image);
     const ocr=await getWorker();
-    setProgress(10,'Hónap meghatározása…');
-    const monthData=await recognizeText(ocr,canvas,11);
-    const month=monthFromText(monthData.text||'');
-    if (!month) throw new Error('A hónap neve nem olvasható ki. A prototípus következő verziójában kézi hónapválasztás is lesz.');
+    const month=Number($('monthInput').value);
+    if (!Number.isInteger(month) || month<1 || month>12) throw new Error('Válassz ki egy érvényes hónapot.');
     setProgress(15,'Naptárnapok keresése…');
     const dateData=await recognizeText(ocr,canvas,11);
     const dates=getDateWords(dateData);
