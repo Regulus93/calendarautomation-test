@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172554">
+  <title>Műszaknaptár – felismerési prototípus</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">CALENDARAUTOMATION · PROTOTÍPUS</p>
+      <h1>Műszaknaptár</h1>
+      <p class="intro">Válassz ki egy havi naptárscreenshotot. A felismerés a böngésződben történik; a képet nem töltjük fel.</p>
+    </header>
+
+    <section class="panel controls" aria-labelledby="upload-title">
+      <h2 id="upload-title">1. Screenshot</h2>
+      <label class="file-picker" for="imageFile">
+        <span class="file-icon" aria-hidden="true">＋</span>
+        <span><strong>Kép kiválasztása</strong><small>JPG vagy PNG · lehetőleg eredeti felbontásban</small></span>
+      </label>
+      <input id="imageFile" type="file" accept="image/jpeg,image/png">
+      <div class="settings">
+        <label for="yearInput">Év</label>
+        <input id="yearInput" type="number" min="2000" max="2100" value="2026">
+      </div>
+      <div class="file-meta" id="fileMeta">Még nincs kiválasztott kép.</div>
+      <button id="recognizeBtn" class="primary" disabled>Felismerés indítása</button>
+      <div id="progressArea" class="progress-area" hidden>
+        <div class="progress-track"><div id="progressBar"></div></div>
+        <p id="statusText" role="status">Előkészítés…</p>
+      </div>
+    </section>
+
+    <section class="panel" id="resultPanel" hidden aria-labelledby="result-title">
+      <div class="section-heading">
+        <div><h2 id="result-title">2. Felismert műszakok</h2><p id="resultSummary" class="muted"></p></div>
+        <span id="statusBadge" class="status-badge">Ellenőrzés</span>
+      </div>
+      <div id="warnings" class="warnings" hidden></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dátum</th><th>Műszak</th><th>Felismert szöveg</th><th>OCR-biztonság</th></tr></thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button id="downloadIcs" class="primary" disabled>ICS letöltése</button>
+        <button id="resetBtn" class="secondary">Új kép</button>
+      </div>
+      <p class="footnote">Az ICS csak a jóváhagyott, felismert eseményeket tartalmazza. A dátumteljességi figyelmeztetéseket külön ellenőrizd.</p>
+    </section>
+
+    <section class="privacy-note">
+      <strong>Adatvédelem</strong>
+      <p>A screenshotot a JavaScript a készülék böngészőjében dolgozza fel. A Tesseract.js és a magyar nyelvi modell első használatkor interneten keresztül töltődik le. A képfájl nem kerül továbbításra.</p>
+    </section>
+    <footer>Fejlesztési prototípus · Nem végleges Google Naptár-integráció</footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
