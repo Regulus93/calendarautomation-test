@@ -101,9 +101,10 @@ async function getWorker() {
 }
 async function recognizeText(ocr, canvas, psm) {
   await ocr.setParameters({ tessedit_pageseg_mode: String(psm) });
-  // Tesseract.js 6 alapértelmezésben csak sima szöveget ad vissza.
-  // A dátumok koordinátáihoz explicit kérjük a blocks kimenetet.
-  const result = await ocr.recognize(canvas, {}, { text: true, blocks: true });
+  // A sima szöveg mellett TSV-t kérünk: ebben a szavak koordinátái
+  // táblázatos formában szerepelnek, így nem függünk a v6 blocks objektum
+  // belső (verziónként változó) beágyazási szerkezetétől.
+  const result = await ocr.recognize(canvas, {}, { text: true, tsv: true });
   return result.data;
 }
 function canvasFromImage(image) {
@@ -122,7 +123,25 @@ function loadImage(file) {
   });
 }
 function extractWords(data) {
-  // Tesseract.js 5: data.words; Tesseract.js 6: blocks -> paragraphs -> lines -> words.
+  // Elsődlegesen a TSV kimenetet dolgozzuk fel. A TSV oszlopai stabilan
+  // tartalmazzák a szó szövegét, koordinátáit és OCR-biztonságát.
+  if (typeof data.tsv === 'string' && data.tsv.trim()) {
+    const rows = data.tsv.trim().split(/\r?\n/);
+    const words = [];
+    for (const row of rows.slice(1)) {
+      const columns = row.split('\t');
+      if (columns.length < 12 || columns[0] !== '5') continue; // 5 = word level
+      const text = columns.slice(11).join('\t').trim();
+      const left = Number(columns[6]), top = Number(columns[7]);
+      const width = Number(columns[8]), height = Number(columns[9]);
+      const confidence = Number(columns[10]);
+      if (!text || ![left, top, width, height, confidence].every(Number.isFinite)) continue;
+      words.push({ text, confidence, bbox: { x0:left, y0:top, x1:left+width, y1:top+height } });
+    }
+    return words;
+  }
+
+  // Tartalék a régebbi Tesseract.js kimeneti formátumokhoz.
   if (Array.isArray(data.words) && data.words.length) return data.words;
   const words = [];
   for (const block of (data.blocks || [])) {
